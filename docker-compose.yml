@@ -1,0 +1,54 @@
+services:
+  strapi:
+    container_name: strapi
+    image: node:20-slim
+    restart: unless-stopped
+    working_dir: /opt/app
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 1337
+      # Use Postgres if DATABASE_CLIENT=postgres, otherwise SQLite
+      DATABASE_CLIENT: ${DATABASE_CLIENT:-sqlite}
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${DATABASE_NAME:-strapi}
+      DATABASE_USERNAME: ${DATABASE_USERNAME:-strapi}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-strapi}
+    command: sh -c "npm ci && npm run build && npm run start"
+    volumes:
+      - ./:/opt/app
+      - strapi_node_modules:/opt/app/node_modules
+      - strapi_uploads:/opt/app/public/uploads
+      - strapi_tmp:/opt/app/.tmp
+    ports:
+      - "1337:1337"
+    depends_on:
+      - postgres
+    networks:
+      - strapi
+
+  postgres:
+    container_name: postgres
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DATABASE_USERNAME:-strapi}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-strapi}
+      POSTGRES_DB: ${DATABASE_NAME:-strapi}
+    volumes:
+      - strapi_db:/var/lib/postgresql/data
+    networks:
+      - strapi
+
+volumes:
+  strapi_node_modules:
+  strapi_uploads:
+  strapi_tmp:
+  strapi_db:
+
+networks:
+  strapi:
+    name: strapi
+    driver: bridge
